@@ -21,3 +21,7 @@ And yes, it has support for [More Icons](mod:hiimjustin000.more_icons).
 ## Notes 
 
 - Currently, you cannot search based on keywords like "cat" or "mario", but this is planned for a future update.
+
+## Support me!
+
+Supporting me on [my Patreon](https://www.patreon.com/cw/km7dev) is much appreciated, though I don't really have any benefits to provide for supporting me.
