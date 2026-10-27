@@ -6,32 +6,12 @@
 #include <cue/PlayerIcon.hpp>
 #include <cue/DropdownNode.hpp>
 
-template <geode::utils::string::ConstexprString S, typename T>
-T const& getSettingFast() {
-    static T value = (
-        geode::listenForSettingChanges<T>(S.data(), [](T val) {
-            value = std::move(val);
-        }),
-        geode::getMod()->getSettingValue<T>(S.data())
-    );
-    return value;
-}
+#include <UIBuilder.hpp>
+#include <emerald/utils/Settings.hpp>
+#include <emerald/utils/IDs.hpp>
 
 using namespace geode::prelude;
-
-CCSprite* makeSprite(const std::string& topName, const float topScale, const std::string& bottomName) {
-    const auto base = CCSprite::create(bottomName.c_str());
-    if (!base) {
-        return nullptr;
-    }
-    const auto top = CCSprite::createWithSpriteFrameName(topName.c_str());
-    if (!top) {
-        return nullptr;
-    }
-    top->setScale(topScale);
-    base->addChildAtPosition(top, Anchor::Center);
-    return base;
-}
+using namespace emerald;
 
 bool SearchResult::isUnlocked() const {
     const auto gsm = GameStatsManager::get();
@@ -41,92 +21,109 @@ bool SearchResult::isUnlocked() const {
     return gm->isIconUnlocked(id, type);
 }
 
-#define replaceCloseBtn(btn) { \
-    btn->m_pNormalImage->removeFromParent(); \
-    auto newClose = CircleButtonSprite::createWithSpriteFrameName("geode.loader/close.png", .85f, CircleBaseColor::DarkPurple, CircleBaseSize::Medium); \
-    newClose->setScale(.8f); \
-    btn->m_pNormalImage = newClose; \
-    btn->addChildAtPosition(newClose, Anchor::Center, {0, 0}, false); \
-}
-
 bool IconSearchPopup::init(GJGarageLayer* garage) {
-    if (!Popup::init(400, 280, "geode.loader/GE_square02.png")) return false;
-    setID("IconSearchPopup");
+    if (!Popup::init(400, 280, "GE_square02.png"_gspr)) return false;
+    setID("IconSearchPopup"_spr);
     m_bgSprite->setZOrder(-2);
-    m_bgSprite->setID("background");
-    m_closeBtn->setID("close-btn");
-    replaceCloseBtn(m_closeBtn);
-    m_buttonMenu->setID("button-menu");
+    setCloseButtonSpr(CircleButtonSprite::createWithSpriteFrameName("close.png"_gspr, .85f, CircleBaseColor::DarkPurple, CircleBaseSize::Medium), .8f);
 
     m_garage = garage;
     getCandidates();
-    m_input = TextInput::create(280, "Search Icons...");
-    m_input->setID("search-input");
-    m_input->setCommonFilter(CommonFilter::Any);
-    m_input->setCallback([this](auto str) {
-        m_search.query = std::move(str);
-    });
-    m_mainLayer->addChildAtPosition(m_input, Anchor::Top, CCPoint{0, -30});
 
-    auto searchSpr = makeSprite("search.png"_spr, 1.f, "geode.loader/GE_button_05.png");
-    searchSpr->setScale(.75f);
-    auto searchBtn = CCMenuItemExt::createSpriteExtra(searchSpr, [this](auto) {
-        updateNodes();
-    });
-    searchBtn->setID("search-btn");
-    m_buttonMenu->addChildAtPosition(searchBtn, Anchor::Top, CCPoint{m_input->getScaledContentWidth() / 2 + searchBtn->getScaledContentWidth() / 2 + 5, -30});
+    Build<CCNode>::create()
+        .id("top-menu")
+        .contentSize(360, 30)
+        .anchorPoint(.5, .5)
+        .children(
+            Build(Button::createWithNode(Build<CCSprite>::createSpriteName("GJ_filterIcon_001.png")
+                .setAnchorOpts(Anchor::Center)
+                .intoNewParent(Build<CCSprite>::create("GE_button_05.png"_gspr))
+                .layout(AnchorLayout::create())
+                .scale(.75f),
+                [this](auto) {
+                    IconSearchFilterPopup::create(this)->show();
+                }))
+                .id("filter-btn"),
+            Build<TextInput>::create(280, "Search Icons...")
+                .store(m_input)
+                .id("search-input")
+                .with([this](auto inp) {
+                    inp->setCommonFilter(CommonFilter::Any);
+                    inp->setCallback([this](auto str) {
+                        m_search.query = std::move(str);
+                    });
+                }),
+            Build(Button::createWithNode(Build<CCSprite>::createSpriteName("search.png"_spr)
+                .setAnchorOpts(Anchor::Center)
+                .intoNewParent(Build<CCSprite>::create("GE_button_05.png"_gspr))
+                .layout(AnchorLayout::create())
+                .scale(.75f),
+                [this](auto) {
+                    updateNodes();
+                }))
+                .id("search-btn")
+        )
+        .layout(RowLayout::create()
+            ->setAutoScale(false)
+            ->setAxisAlignment(AxisAlignment::Between))
+        .parentAtPos(m_mainLayer, Anchor::Top, {0, -30});
 
-    auto filterSpr = makeSprite("GJ_filterIcon_001.png", 1.f, "geode.loader/GE_button_05.png");
-    filterSpr->setScale(.75f);
-    auto filterBtn = CCMenuItemExt::createSpriteExtra(filterSpr, [this](auto) {
-        IconSearchFilterPopup::create(this)->show();
-    });
-    filterBtn->setID("filter-btn");
-    m_buttonMenu->addChildAtPosition(filterBtn, Anchor::Top, CCPoint{-m_input->getScaledContentWidth() / 2 - filterBtn->getScaledContentWidth() / 2 - 5, -30});
+    // yeah this ones still a menu cause rob relies on a certain CCMISE m_iconType member
+    m_menu = Build<CCMenu>::create()
+        .id("search-menu")
+        .contentSize({355, 205})
+        .anchorPoint(.5, .5)
+        .layout(RowLayout::create()
+            ->setGrowCrossAxis(true)
+            ->setCrossAxisAlignment(AxisAlignment::End)
+            ->setCrossAxisOverflow(false)
+            ->setGap(2))
+        .parentAtPos(m_mainLayer, Anchor::Center, {0, -20});
 
-    m_menu = CCMenu::create();
-    m_menu->setID("search-menu");
-    m_menu->setContentSize({355, 205});
-    m_menu->ignoreAnchorPointForPosition(false); // why does this exist, it sucks :P
-    m_mainLayer->addChildAtPosition(m_menu, Anchor::Center, CCPoint{0, -20});
-    m_menu->setLayout(RowLayout::create()
-        ->setGrowCrossAxis(true)
-        ->setCrossAxisAlignment(AxisAlignment::End)
-        ->setCrossAxisOverflow(false)
-        ->setGap(2));
+    Build<NineSlice>::create("square02_001.png")
+        .id("search-bg")
+        .zOrder(-1)
+        .opacity(72)
+        .contentSize(m_menu->getContentSize() + CCSize{5, 5})
+    .parentAtPos(m_mainLayer, Anchor::Center, CCPoint{0, -20});
 
-    auto bg = CCScale9Sprite::create("square02_001.png");
-    bg->setID("search-bg");
-    bg->setZOrder(-1);
-    bg->setOpacity(72);
-    bg->setContentSize(m_menu->getContentSize() + CCSize{5, 5});
-    m_mainLayer->addChildAtPosition(bg, Anchor::Center, CCPoint{0, -20});
-
-    m_prev = CCMenuItemExt::createSpriteExtraWithFrameName("GJ_arrow_02_001.png", 1.f, [this](auto) {
+    Build(Button::createWithSpriteFrameName("GJ_arrow_02_001.png", [this](auto) {
         m_search.page--;
         updateNodes();
-    });
-    m_prev->setID("prev-btn");
-    m_prev->setVisible(false);
-    m_buttonMenu->addChildAtPosition(m_prev, Anchor::Center, {-220, -15});
+    }))
+        .store(m_prev)
+        .id("prev-btn")
+        .visible(false)
+    .parentAtPos(m_buttonMenu, Anchor::Left, {-20, -15});
 
-    m_next = CCMenuItemExt::createSpriteExtraWithFrameName("GJ_arrow_02_001.png", 1.f, [this](auto) {
+    Build(Button::createWithSpriteFrameName("GJ_arrow_02_001.png", [this](auto) {
         m_search.page++;
         updateNodes();
-    });
-    m_next->setID("next-btn");
-    m_next->setVisible(false);
-    static_cast<CCSprite*>(m_next->getNormalImage())->setFlipX(true);
-    m_buttonMenu->addChildAtPosition(m_next, Anchor::Center, {220, -15});
+    }))
+        .store(m_next)
+        .id("next-btn")
+        .visible(false)
+        .with([](auto btn) {
+            typeinfo_cast<CCSprite*>(btn->getDisplayNode())->setFlipX(true);
+        })
+        .parentAtPos(m_buttonMenu, Anchor::Right, {20, -15});
 
-    m_countLab = CCLabelBMFont::create("Temp Text", "bigFont.fnt");
-    m_countLab->setID("count-label");
-    m_countLab->setOpacity(127);
-    m_countLab->setScale(.3f);
-    m_countLab->setAnchorPoint({1, 0});
-    m_mainLayer->addChildAtPosition(m_countLab, Anchor::BottomRight, {-3, 5});
+    m_countLab = Build<Label>::create("Showing 69 of 420 results", "bigFont.fnt")
+        .id("count-label")
+        .opacity(127)
+        .scale(.3f)
+        .anchorPoint(1, 0)
+        .parentAtPos(m_mainLayer, Anchor::BottomRight, {-3, 5});
 
     updateNodes();
+
+    addEventListener(KeyboardInputEvent(KEY_Escape), [this](auto& data) {
+        if (m_input->getInputNode()->m_selected) {
+            m_input->defocus();
+            return ListenerResult::Stop;
+        }
+        return ListenerResult::Propagate;
+    }, Priority::VeryLate);
 
     return true;
 }
@@ -172,80 +169,84 @@ std::string iconTypeToString(const IconType type) {
     return "Unknown";
 }
 
+struct IconInfo;
+
+// TODO
 inline std::map<IconType, std::pair<int, IconInfo*>> selectedIcons() {
     std::map<IconType, std::pair<int, IconInfo*>> res = {};
     auto gm = GameManager::get();
 
-    if (auto miSel = more_icons::activeIcon(IconType::Cube)) {
-        res.insert({IconType::Cube, {-1, miSel}});
-    } else {
+    // if (auto miSel = more_icons::activeIcon(IconType::Cube)) {
+        // res.insert({IconType::Cube, {-1, miSel}});
+    // } else {
         res.insert({IconType::Cube, {gm->m_playerFrame, nullptr}});
-    }
+    // }
 
-    if (auto miSel = more_icons::activeIcon(IconType::Ship)) {
-        res.insert({IconType::Ship, {-1, miSel}});
-    } else {
+    //if (auto miSel = more_icons::activeIcon(IconType::Ship)) {
+    //    res.insert({IconType::Ship, {-1, miSel}});
+    //} else {
         res.insert({IconType::Ship, {gm->m_playerShip, nullptr}});
-    }
+    //}
 
-    if (auto miSel = more_icons::activeIcon(IconType::Ball)) {
-        res.insert({IconType::Ball, {-1, miSel}});
-    } else {
+    //if (auto miSel = more_icons::activeIcon(IconType::Ball)) {
+    //    res.insert({IconType::Ball, {-1, miSel}});
+    //} else {
         res.insert({IconType::Ball, {gm->m_playerBall, nullptr}});
-    }
+    //}
 
-    if (auto miSel = more_icons::activeIcon(IconType::Ufo)) {
-        res.insert({IconType::Ufo, {-1, miSel}});
-    } else {
+    //if (auto miSel = more_icons::activeIcon(IconType::Ufo)) {
+    //    res.insert({IconType::Ufo, {-1, miSel}});
+    //} else {
         res.insert({IconType::Ufo, {gm->m_playerBird, nullptr}});
-    }
+    //}
 
-    if (auto miSel = more_icons::activeIcon(IconType::Wave)) {
-        res.insert({IconType::Wave, {-1, miSel}});
-    } else {
+    //if (auto miSel = more_icons::activeIcon(IconType::Wave)) {
+    //    res.insert({IconType::Wave, {-1, miSel}});
+    //} else {
         res.insert({IconType::Wave, {gm->m_playerDart, nullptr}});
-    }
-    if (auto miSel = more_icons::activeIcon(IconType::Robot)) {
-        res.insert({IconType::Robot, {-1, miSel}});
-    } else {
+    //}
+
+    //if (auto miSel = more_icons::activeIcon(IconType::Robot)) {
+    //    res.insert({IconType::Robot, {-1, miSel}});
+    //} else {
         res.insert({IconType::Robot, {gm->m_playerRobot, nullptr}});
-    }
+    //}
 
-    if (auto miSel = more_icons::activeIcon(IconType::Spider)) {
-        res.insert({IconType::Spider, {-1, miSel}});
-    } else {
+    //if (auto miSel = more_icons::activeIcon(IconType::Spider)) {
+    //    res.insert({IconType::Spider, {-1, miSel}});
+    //} else {
         res.insert({IconType::Spider, {gm->m_playerSpider, nullptr}});
-    }
+    //}
 
-    if (auto miSel = more_icons::activeIcon(IconType::Swing)) {
-        res.insert({IconType::Swing, {-1, miSel}});
-    } else {
+    //if (auto miSel = more_icons::activeIcon(IconType::Swing)) {
+    //    res.insert({IconType::Swing, {-1, miSel}});
+    //} else {
         res.insert({IconType::Swing, {gm->m_playerSwing, nullptr}});
-    }
+    //}
 
-    if (auto miSel = more_icons::activeIcon(IconType::Special)) {
-        res.insert({IconType::Special, {-1, miSel}});
-    } else {
+    //if (auto miSel = more_icons::activeIcon(IconType::Special)) {
+    //    res.insert({IconType::Special, {-1, miSel}});
+    //} else {
         res.insert({IconType::Special, {gm->m_playerStreak, nullptr}});
-    }
+    //}
 
-    if (auto miSel = more_icons::activeIcon(IconType::DeathEffect)) {
-        res.insert({IconType::DeathEffect, {-1, miSel}});
-    } else {
+    //if (auto miSel = more_icons::activeIcon(IconType::DeathEffect)) {
+    //    res.insert({IconType::DeathEffect, {-1, miSel}});
+    //} else {
         res.insert({IconType::DeathEffect, {gm->m_playerDeathEffect, nullptr}});
-    }
+    //}
 
-    if (auto miSel = more_icons::activeIcon(IconType::ShipFire)) {
-        res.insert({IconType::ShipFire, {-1, miSel}});
-    } else {
+    //if (auto miSel = more_icons::activeIcon(IconType::ShipFire)) {
+    //    res.insert({IconType::ShipFire, {-1, miSel}});
+    //} else {
         res.insert({IconType::ShipFire, {gm->m_playerShipFire, nullptr}});
-    }
+    //}
 
-    if (auto miSel = more_icons::activeIcon(IconType::Jetpack)) {
-        res.insert({IconType::Jetpack, {-1, miSel}});
-    } else {
+    //if (auto miSel = more_icons::activeIcon(IconType::Jetpack)) {
+    //    res.insert({IconType::Jetpack, {-1, miSel}});
+    //} else {
         res.insert({IconType::Jetpack, {gm->m_playerJetpack, nullptr}});
-    }
+    //}
 
     return res;
 }
@@ -263,11 +264,13 @@ void IconSearchPopup::updateNodes() {
         CCSprite* sprite;
         switch (c.type) {
             case IconType::Special: {
-                if (!c.isMoreIcons) {
+                // TODO
+                // if (!c.isMoreIcons) {
                     sprite = CCSprite::createWithSpriteFrameName(fmt::format("player_special_{:02}_001.png", c.id).c_str());
-                } else {
-                    sprite = CCSprite::create(more_icons::getIcon(c.name, c.type)->getTextureString().c_str());
-                }
+                // } else {
+                    // TODO
+                    // sprite = CCSprite::create(more_icons::getIcon(c.name, c.type)->getTextureString().c_str());
+                // }
                 sprite->setScale(.9f);
                 break;
             }
@@ -291,16 +294,18 @@ void IconSearchPopup::updateNodes() {
                 break;
             }
             default: {
+                // TODO: Colorful icons compat?
                 auto is = cue::PlayerIcon::create({
                     .type = c.type,
                     .id = c.id,
                     .color1 = 17,
                     .color2 = 12,
                 });
-                if (c.isMoreIcons) {
-                    more_icons::updateSimplePlayer(is, more_icons::getIcon(c.name, c.type));
-                    is->m_firstLayer->setPosition(is->getContentSize() / 2);
-                }
+                // TODO
+                // if (c.isMoreIcons) {
+                //     more_icons::updateSimplePlayer(is, more_icons::getIcon(c.name, c.type));
+                //     is->m_firstLayer->setPosition(is->getContentSize() / 2);
+                // }
                 if (c.type == IconType::Ship || c.type == IconType::Robot || c.type == IconType::Spider || c.type == IconType::Jetpack) {
                     is->setScale(.65f);
                 } else if (c.type == IconType::Ufo) {
@@ -314,43 +319,45 @@ void IconSearchPopup::updateNodes() {
                 sprite = is;
             }
         }
-        auto btn = CCMenuItemExt::createSpriteExtra(sprite, [this, c](auto btn) {
-            if (c.isMoreIcons) {
-                if (more_icons::activeIcon(c.type) == more_icons::getIcon(c.name, c.type)) {
-                    more_icons::createInfoPopup(more_icons::getIcon(c.name, c.type))->show();
-                }
-                else {
-                    if (auto spr = m_selectIcons[c.type]) {
-                        spr->retain();
-                        spr->removeFromParentAndCleanup(false);
-                        btn->addChildAtPosition(spr, Anchor::Center, {0, 0}, false);
-                        spr->release();
-                    } else {
-                        spr = CCSprite::createWithSpriteFrameName("GJ_select_001.png");
-                        spr->setID(iconTypeToString(c.type) + "-select-sprite");
-                        spr->setScale(.9f);
-                        btn->addChildAtPosition(spr, Anchor::Center, {0, 0}, false);
-                        m_selectIcons[c.type] = spr;
-                    }
-                    more_icons::setIcon(more_icons::getIcon(c.name, c.type), c.type);
-                    more_icons::updateSimplePlayer(m_garage->m_playerObject, c.type);
-                    // this is to sync up the vanilla cursor icon(s)
-                    auto type = m_garage->m_iconType;
-                    m_garage->selectTab(type);
-                    // we love touch prio weirdness
-                    queueInMainThread([this]{
-                        if (auto handler = CCTouchDispatcher::get()->findHandler(m_garage->m_iconSelection->m_scrollLayer->m_extendedLayer->getChildByIndex(0)->getChildByType<cocos2d::CCMenu>(0))) {
-                            CCTouchDispatcher::get()->setPriority(-128, handler->getDelegate());
-                        }
-                    });
-                }
-            } else {
+        // this one actually has to be CCMISE because rob added a whole member just for icon type. What a genius.
+        auto btn = Build(CCMenuItemExt::createSpriteExtra(sprite, [this, c](auto btn) {
+            // TODO
+            // if (c.isMoreIcons) {
+            //     if (more_icons::activeIcon(c.type) == more_icons::getIcon(c.name, c.type)) {
+            //         more_icons::createInfoPopup(more_icons::getIcon(c.name, c.type))->show();
+            //     }
+            //     else {
+            //         if (auto spr = Ref(m_selectIcons[c.type])) {
+            //             spr->removeFromParentAndCleanup(false);
+            //             btn->addChildAtPosition(spr, Anchor::Center, {0, 0}, false);
+            //         } else {
+            //             spr = Build<CCSprite>::createSpriteName("GJ_select_001.png")
+            //                 .id(iconTypeToString(c.type) + "-select-sprite")
+            //                 .scale(.9f)
+            //                 .parentAtPos(btn, Anchor::Center, {0, 0}, false);
+            //             m_selectIcons[c.type] = spr;
+            //         }
+            //         more_icons::setIcon(more_icons::getIcon(c.name, c.type), c.type);
+            //         more_icons::updateSimplePlayer(m_garage->m_playerObject, c.type);
+            //         // this is to sync up the vanilla cursor icon(s)
+            //         auto type = m_garage->m_iconType;
+            //         m_garage->selectTab(type);
+            //         // we love touch prio weirdness
+            //         queueInMainThread([this]{
+            //             if (auto handler = CCTouchDispatcher::get()->findHandler(m_garage->m_iconSelection->m_scrollLayer->m_extendedLayer->getChildByIndex(0)->getChildByType<cocos2d::CCMenu>(0))) {
+            //                 // TODO: Remove this when btp is merged into geode
+            //                 CCTouchDispatcher::get()->setPriority(-128, handler->getDelegate());
+            //             }
+            //         });
+            //     }
+            // } else {
                 auto gm = GameManager::get();
                 if (!c.isUnlocked() && !getSettingFast<"icon-hack", bool>()) return ItemInfoPopup::create(c.id, GameManager::get()->iconTypeToUnlockType(c.type))->show();
-                bool wasMI = more_icons::activeIcon(c.type);
-                if (wasMI) {
-                    more_icons::setIcon(nullptr, c.type);
-                }
+                // TODO
+                // bool wasMI = more_icons::activeIcon(c.type);
+                // if (wasMI) {
+                    // more_icons::setIcon(nullptr, c.type);
+                // }
                 SeedValueRSV* member = nullptr;
                 switch (c.type) {
                     case IconType::Cube:
@@ -394,34 +401,33 @@ void IconSearchPopup::updateNodes() {
                 }
                 if (!member) {
                     auto po = ItemInfoPopup::create(c.id, GameManager::get()->iconTypeToUnlockType(c.type));
-                    auto lab = CCLabelBMFont::create("Icon Search cannot handle selecting items, sorry!", "bigFont.fnt");
-                    lab->setOpacity(75);
-                    lab->setScale(.4f);
-                    lab->setID("item-select-warning"_spr);
-                    po->m_mainLayer->addChildAtPosition(lab, Anchor::Center, {0, -125}, false);
+                    Build<Label>::create("Icon Search cannot handle selecting items, sorry!", "bigFont.fnt")
+                        .opacity(75)
+                        .scale(.4f)
+                        .id("item-select-warning"_spr)
+                        .parentAtPos(po->m_mainLayer, Anchor::Center, {0, -125}, false);
                     po->show();
                     return;
                 }
-                if (auto spr = m_selectIcons[c.type]) {
-                    spr->retain();
+                if (auto spr = Ref(m_selectIcons[c.type])) {
                     spr->removeFromParentAndCleanup(false);
                     btn->addChildAtPosition(spr, Anchor::Center, {0, 0}, false);
-                    spr->release();
                 } else {
-                    spr = CCSprite::createWithSpriteFrameName("GJ_select_001.png");
-                    spr->setID(iconTypeToString(c.type) + "-select-sprite");
-                    spr->setScale(.9f);
-                    btn->addChildAtPosition(spr, Anchor::Center, {0, 0}, false);
+                    spr = Build<CCSprite>::createSpriteName("GJ_select_001.png")
+                        .id(iconTypeToString(c.type) + "-select-sprite")
+                        .scale(.9f)
+                        .parentAtPos(btn, Anchor::Center, {0, 0}, false);
                     m_selectIcons[c.type] = spr;
                 }
                 if (*member == c.id) {
-                    if (!wasMI) {
+                    // TODO
+                    // if (!wasMI) {
                         ItemInfoPopup::create(c.id, GameManager::get()->iconTypeToUnlockType(c.type))->show();
-                    } else {
-                        m_garage->m_playerObject->updatePlayerFrame(c.id, c.type);
-                        gm->m_playerIconType = c.type;
-                        m_garage->m_selectedIconType = c.type;
-                    }
+                    // } else {
+                    //     m_garage->m_playerObject->updatePlayerFrame(c.id, c.type);
+                    //     gm->m_playerIconType = c.type;
+                    //     m_garage->m_selectedIconType = c.type;
+                    // }
                 } else {
                     *member = c.id;
                     switch (c.type) {
@@ -447,55 +453,59 @@ void IconSearchPopup::updateNodes() {
                 // we love touch prio weirdness
                 queueInMainThread([this]{
                     if (auto handler = CCTouchDispatcher::get()->findHandler(m_garage->m_iconSelection->m_scrollLayer->m_extendedLayer->getChildByIndex(0)->getChildByType<cocos2d::CCMenu>(0))) {
+                        // TODO: Remove this when btp is merged into geode
                         CCTouchDispatcher::get()->setPriority(-128, handler->getDelegate());
                     }
                 });
-            }
-        });
+            // }
+        }))
+            .tag(c.id)
+            .contentSize(30, 30)
+            .id(fmt::format("{}-{}", iconTypeToString(c.type), c.id))
+            .parent(m_menu);
         btn->m_iconType = c.type;
-        btn->setTag(c.id);
         sprite->setPosition({15, 15});
-        btn->setContentSize({30, 30});
-        btn->setID(fmt::format("{}-{}", iconTypeToString(c.type), c.id));
-        if (!c.isUnlocked() && !getSettingFast<"icon-hack", bool>()) {
-            auto lock = CCSprite::createWithSpriteFrameName("GJ_lockGray_001.png");
-            lock->setScale(.8f);
-            lock->setOpacity(200);
-            lock->setID("lock-sprite");
-            lock->setZOrder(1);
-            btn->addChildAtPosition(lock, Anchor::Center, {0, 0}, false);
-        }
-        m_menu->addChild(btn);
+        if (!c.isUnlocked() && !getSettingFast<"icon-hack", bool>())
+            Build<CCSprite>::createSpriteName("GJ_lockGray_001.png")
+                .scale(.8f)
+                .opacity(200)
+                .id("lock-sprite")
+                .zOrder(1)
+                .parentAtPos(btn, Anchor::Center, {0, 0}, false);
+
         if (c.type == IconType::Item) continue;
         auto p = sel.at(c.type);
-        if ((c.isMoreIcons && p.second == more_icons::getIcon(c.name, c.type)) || (!c.isMoreIcons && c.id == p.first)) {
-            auto spr = CCSprite::createWithSpriteFrameName("GJ_select_001.png");
-            spr->setID(iconTypeToString(c.type) + "-select-sprite");
-            spr->setScale(.9f);
-            btn->addChildAtPosition(spr, Anchor::Center, {0, 0}, false);
-            m_selectIcons.insert({c.type, spr});
+        // TODO
+        if (/* (c.isMoreIcons && p.second == more_icons::getIcon(c.name, c.type)) || */ (!c.isMoreIcons && c.id == p.first)) {
+            m_selectIcons.insert({c.type,
+                Build<CCSprite>::createSpriteName("GJ_select_001.png")
+                    .id(iconTypeToString(c.type) + "-select-sprite")
+                    .scale(.9f)
+                    .parentAtPos(btn, Anchor::Center, {0, 0}, false)
+            });
         }
     }
+
     m_menu->updateLayout();
-
     m_countLab->setString(fmt::format("Showing {} of {} results", m_menu->getChildrenCount(), m_results.size()).c_str());
-
     m_prev->setVisible(m_search.page > 0);
     m_next->setVisible(m_search.page < m_results.size() / m_search.pageSize);
 }
 
-inline bool isUnlockedByDefault(const int id, const IconType type) {
+static bool isUnlockedByDefault(const int id, const IconType type) {
     if (type == IconType::Cube) {
         return id < 5;
     }
     return id < 2;
 }
 
-int getResultMatch(const SearchResult& candidate, std::string_view search) {
+static int getResultMatch(const SearchResult& candidate, std::string_view search) {
     if (search.empty()) return 0;
     const auto idStr = numToString(candidate.id);
     if (idStr == search) return 0; // exact num
-    if (idStr.starts_with(search)) return 1; // prefix num
+
+    // Made this MI only cause it was kinda annoying
+    if (candidate.isMoreIcons && idStr.starts_with(search)) return 1; // prefix num
 
     if (candidate.name == search) // exact name
         return 2;
@@ -549,15 +559,11 @@ void IconSearchPopup::updateResults() {
         if (!m_search.types.empty() && !std::ranges::contains(m_search.types, candidate.type)) continue;
 
         int score = getResultMatch(candidate, lower);
-        if (score < 0)
-            continue;
+        if (score < 0)continue;
 
-        const auto it = std::ranges::upper_bound(
-            m_results, score,
-            {}, [](auto const& c) {
-                return c.second;
-            }
-        );
+        const auto it = std::ranges::upper_bound(m_results, score,{}, [](auto const& c) {
+             return c.second;
+         });
 
         m_results.insert(it, {candidate, score});
     }
@@ -580,54 +586,55 @@ void IconSearchPopup::getCandidates() {
         addCandidate(IconType::Item, i);
     }
     log::debug("Loaded {} vanilla search candidates.", m_candidates.size());
-    loadMoreIconsCandidates();
+    // loadMoreIconsCandidates(); TODO
 }
 
-void IconSearchPopup::loadMoreIconsCandidates() {
-    if (!Loader::get()->isModLoaded("hiimjustin000.more_icons")) return; // not loaded
-    int added = 0;
-    for (auto [type, iconList] : more_icons::getAllIcons()) {
-        for (IconInfo& icon : iconList) {
-            addMICandidate(type, &icon);
-            added++;
-        }
-    }
-    log::debug("Loaded {} more icons candidates", added);
-}
+// TODO
+// void IconSearchPopup::loadMoreIconsCandidates() {
+//     if (!Loader::get()->isModLoaded("hiimjustin000.more_icons")) return; // not loaded
+//     int added = 0;
+//     for (auto [type, iconList] : more_icons::getAllIcons()) {
+//         for (IconInfo& icon : iconList) {
+//             addMICandidate(type, &icon);
+//             added++;
+//         }
+//     }
+//     log::debug("Loaded {} more icons candidates", added);
+// }
 
-void IconSearchPopup::addMICandidate(IconType type, IconInfo* info) {
-    auto res = SearchResult{
-        .type = type,
-        .id = -1,
-        .desc = "added by the more icons mod",
-        .game = "more icons",
-        .achievement = info->getPackName(),
-        .name = info->getName(),
-        .isMoreIcons = true,
-    };
-
-    /* unlock states
-     * 0 = default OR 2.21
-     * 1 = descriptionForUnlock
-     * 2 = secret chest
-     * 3 = special chest
-     * 4 = shop
-     * 5 = scratch
-     * 6 = community shop
-     * 7 = mechanic
-     * 8 = diamond shop
-     */
-
-    /* achievement limits? (AchievementManager::limitForAchievement)
-         * 0 = generic?
-         * 1 = full?
-         * 2 = world
-         * 3 = subzero
-         * 4 = meltdown
-         */
-
-    m_candidates.push_back(std::move(res));
-}
+// void IconSearchPopup::addMICandidate(IconType type, IconInfo* info) {
+//     auto res = SearchResult{
+//         .type = type,
+//         .id = -1,
+//         .desc = "added by the more icons mod",
+//         .game = "more icons",
+//         .achievement = info->getPackName(),
+//         .name = info->getName(),
+//         .isMoreIcons = true,
+//     };
+//
+//     /* unlock states
+//      * 0 = default OR 2.21
+//      * 1 = descriptionForUnlock
+//      * 2 = secret chest
+//      * 3 = special chest
+//      * 4 = shop
+//      * 5 = scratch
+//      * 6 = community shop
+//      * 7 = mechanic
+//      * 8 = diamond shop
+//      */
+//
+//     /* achievement limits? (AchievementManager::limitForAchievement)
+//          * 0 = generic?
+//          * 1 = full?
+//          * 2 = world
+//          * 3 = subzero
+//          * 4 = meltdown
+//          */
+//
+//     m_candidates.push_back(std::move(res));
+// }
 
 void IconSearchPopup::addCandidate(IconType type, int id) {
     auto gm = GameManager::sharedState();
@@ -713,20 +720,18 @@ IconSearchPopup* IconSearchPopup::create(GJGarageLayer* garage) {
 }
 
 bool IconSearchFilterPopup::init(IconSearchPopup* parent) {
-    if (!Popup::init(250, 150, "geode.loader/GE_square02.png")) return false;
+    if (!Popup::init(250, 110, "GE_square02.png"_gspr)) return false;
     setID("IconSearchPopup");
-    m_bgSprite->setID("background");
-    m_closeBtn->setID("close-btn");
-    replaceCloseBtn(m_closeBtn);
-    m_buttonMenu->setID("button-menu");
-    CCMenu* typeMenu = CCMenu::create();
-    typeMenu->setContentSize({200, 30});
-    typeMenu->setLayout(RowLayout::create()
-                        ->setGrowCrossAxis(true)
-                        ->setCrossAxisAlignment(AxisAlignment::End)
-                        ->setCrossAxisOverflow(true)
-                        ->setGap(2));
-    for (auto [type, has, str, sheet] : std::vector<std::tuple<IconType, bool, std::string, bool>>{
+    setCloseButtonSpr(CircleButtonSprite::createWithSpriteFrameName("close.png"_gspr, .85f, CircleBaseColor::DarkPurple, CircleBaseSize::Medium), .8f);
+    auto typeMenu = Build<CCMenu>::create()
+        .contentSize({200, 30})
+        .layout(RowLayout::create()
+            ->setGrowCrossAxis(true)
+            ->setCrossAxisAlignment(AxisAlignment::End)
+            ->setCrossAxisOverflow(true)
+            ->setGap(2))
+        .parentAtPos(m_mainLayer, Anchor::Center, {0, 15});
+    for (auto [type, hasToggleSprite, name, inSpriteSheet] : std::initializer_list<std::tuple<IconType, bool, std::string, bool>>{
              {IconType::Cube, true, "icon", true},
              {IconType::Ship, true, "ship", true},
              {IconType::Ball, true, "ball", true},
@@ -742,70 +747,64 @@ bool IconSearchFilterPopup::init(IconSearchPopup* parent) {
              {IconType::Item, false, "gjItem_04_001.png", true},
          }) {
         CCMenuItemToggler* btn;
-        auto cb = [parent, type](CCMenuItemToggler* btn) {
+        Function<void (CCMenuItemToggler*)> cb = [parent, type](CCMenuItemToggler* btn) {
             if (!btn->isOn()) parent->m_search.types.push_back(type);
             else std::erase(parent->m_search.types, type);
         };
-        if (has) btn = CCMenuItemExt::createTogglerWithFrameName(fmt::format("gj_{}Btn_on_001.png", str),
-                                                                 fmt::format("gj_{}Btn_off_001.png", str), .8f, cb);
-        else {
+        if (hasToggleSprite) {
+            btn = CCMenuItemExt::createTogglerWithFrameName(
+                fmt::format("gj_{}Btn_on_001.png", name),
+                fmt::format("gj_{}Btn_off_001.png", name),
+                .8f, std::move(cb));
+        } else {
             CCSprite* gs1;
             CCSprite* gs2;
-            if (sheet) {
-                gs1 = CCSpriteGrayscale::createWithSpriteFrameName(str);
-                gs2 = CCSpriteGrayscale::createWithSpriteFrameName(str);
+            if (inSpriteSheet) {
+                gs1 = CCSpriteGrayscale::createWithSpriteFrameName(name);
+                gs2 = CCSpriteGrayscale::createWithSpriteFrameName(name);
             }
             else {
-                gs1 = CCSpriteGrayscale::create(str);
-                gs2 = CCSpriteGrayscale::create(str);
+                gs1 = CCSpriteGrayscale::create(name);
+                gs2 = CCSpriteGrayscale::create(name);
             }
             auto s1 = IconSelectButtonSprite::create(gs1, IconSelectBaseColor::Selected);
             auto s2 = IconSelectButtonSprite::create(gs2, IconSelectBaseColor::Unselected);
             gs1->setScale(gs1->getScale() * 1.25);
             gs2->setScale(gs2->getScale() * 1.25);
-
             s1->setScale(.8);
             s2->setScale(.8);
-            btn = CCMenuItemExt::createToggler(s1, s2, cb);
+            btn = CCMenuItemExt::createToggler(s1, s2, std::move(cb));
         }
         if (std::ranges::contains(parent->m_search.types, type)) btn->toggle(true);
         typeMenu->addChild(btn);
     }
     typeMenu->updateLayout();
 
-    auto drop = cue::DropdownNode::create(ccColor4B{0, 0, 0, 60}, 120, 20, 40);
-    drop->setAnchorPoint({.5f, 1.f});
-    static auto makeLabel = [](const char* text) {
-        auto lab = CCLabelBMFont::create(text, "bigFont.fnt");
-        lab->setScale(.6f);
-        return lab;
-    };
-    auto all = makeLabel("All");
-    auto yes = makeLabel("Unlocked");
-    auto no = makeLabel("Locked");
+    auto drop = Build<cue::DropdownNode>::create(ccColor4B{0, 0, 0, 60}, 120, 20, 40)
+        .anchorPoint(.5f, 1.f)
+        .parentAtPos(m_mainLayer, Anchor::Center);
+    auto all = Build<Label>::create("All", "bigFont.fnt").scale(.6f).collect();
+    auto yes = Build<Label>::create("Unlocked", "bigFont.fnt").scale(.6f).collect();
+    auto no = Build<Label>::create("Locked", "bigFont.fnt").scale(.6f).collect();
     if (parent->m_search.unlocked == std::nullopt) {
         drop->addCell(all);
         drop->addCell(yes);
         drop->addCell(no);
-    }
-    else if (parent->m_search.unlocked == true) {
+    } else if (parent->m_search.unlocked == true) {
         drop->addCell(yes);
         drop->addCell(all);
         drop->addCell(no);
-    }
-    else {
+    } else {
         drop->addCell(no);
         drop->addCell(all);
         drop->addCell(yes);
     }
 
-    drop->setCallback([parent, all, yes](auto, CCNode* node) {
+    drop->setCallback([parent, all, yes](auto, auto node) {
         if (node == all) parent->m_search.unlocked = std::nullopt;
         else parent->m_search.unlocked = node == yes;
     });
 
-    m_mainLayer->addChildAtPosition(drop, Anchor::Center, {0, 0});
-    m_mainLayer->addChildAtPosition(typeMenu, Anchor::Center, {0, 35});
     m_parent = parent;
     return true;
 }

@@ -28,4 +28,7 @@ add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
 setup_geode_mod(${PROJECT_NAME})
 
 CPMAddPackage("gh:dankmeme01/cue#8b84655") # prefer a specific commit over main
-target_link_libraries(${PROJECT_NAME} cue)
+set(EMERALD_SKIP_ALL ON)
+set(EMERALD_ADD_UIBUILDER ON)
+CPMAddPackage("gh:kingminer7/emerald#main")
+target_link_libraries(${PROJECT_NAME} cue Emerald)

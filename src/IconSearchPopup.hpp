@@ -8,8 +8,9 @@
 #include <vector>
 #include <utility>
 
-#define MORE_ICONS_EVENTS
-#include <hiimjustin000.more_icons/include/MoreIcons.hpp>
+// TODO
+// #define MORE_ICONS_EVENTS
+// #include <hiimjustin000.more_icons/include/MoreIcons.hpp>
 
 struct Search {
     std::string query;
@@ -40,17 +41,17 @@ protected:
     GJGarageLayer* m_garage = nullptr;
     cocos2d::CCMenu* m_menu = nullptr;
     geode::TextInput* m_input = nullptr;
-    CCMenuItemSpriteExtra* m_prev = nullptr;
-    CCMenuItemSpriteExtra* m_next = nullptr;
-    cocos2d::CCLabelBMFont* m_countLab = nullptr; 
+    geode::Button* m_prev = nullptr;
+    geode::Button* m_next = nullptr;
+    geode::Label* m_countLab = nullptr;
     std::map<IconType, cocos2d::CCSprite*> m_selectIcons = {};
 public:
     void updateNodes();
     void updateResults();
     void getCandidates();
-    void loadMoreIconsCandidates();
+    // void loadMoreIconsCandidates(); TODO
     void addCandidate(IconType type, int id);
-    void addMICandidate(IconType type, IconInfo* info);
+    // void addMICandidate(IconType type, IconInfo* info); TODO
 
     static IconSearchPopup* create(GJGarageLayer* garage);
 
@@ -60,9 +61,10 @@ public:
 class IconSearchFilterPopup : public geode::Popup {
 protected:
     bool init(IconSearchPopup* parent);
-    void onClose(CCObject* sender) override;
 
     IconSearchPopup* m_parent = nullptr;
 public:
+    void onClose(CCObject* sender) override;
+
     static IconSearchFilterPopup* create(IconSearchPopup* parent);
 };

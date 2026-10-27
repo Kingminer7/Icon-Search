@@ -25,7 +25,7 @@ class $modify(MyGJGarageLayer, GJGarageLayer) {
 	}
 };
 
-std::vector<Hook*> g_hooks = {};
+static std::vector<Hook*> g_hooks = {};
 
 #define addHook(name) { \
 	Result<Hook*> res = self.getHook(name); \
