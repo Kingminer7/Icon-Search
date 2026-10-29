@@ -6,9 +6,9 @@
 #include <cue/PlayerIcon.hpp>
 #include <cue/DropdownNode.hpp>
 
-#include <UIBuilder.hpp>
 #include <emerald/utils/Settings.hpp>
 #include <emerald/utils/IDs.hpp>
+#include <emerald/make/Make.hpp>
 
 using namespace geode::prelude;
 using namespace emerald;
@@ -30,89 +30,85 @@ bool IconSearchPopup::init(GJGarageLayer* garage) {
     m_garage = garage;
     getCandidates();
 
-    Build<CCNode>::create()
+    Make<CCNode>::create()
         .id("top-menu")
-        .contentSize(360, 30)
-        .anchorPoint(.5, .5)
+        .size(360, 30)
+        .anchor(.5, .5)
         .children(
-            Build(Button::createWithNode(Build<CCSprite>::createSpriteName("GJ_filterIcon_001.png")
-                .setAnchorOpts(Anchor::Center)
-                .intoNewParent(Build<CCSprite>::create("GE_button_05.png"_gspr))
+            Make<Button>::createNode(Make<CCSprite>::createFrameName("GJ_filterIcon_001.png")
+                .intoParentAtPos(CCSprite::create("GE_button_05.png"_gspr), Anchor::Center)
                 .layout(AnchorLayout::create())
                 .scale(.75f),
                 [this](auto) {
                     IconSearchFilterPopup::create(this)->show();
-                }))
+                })
                 .id("filter-btn"),
-            Build<TextInput>::create(280, "Search Icons...")
+            Make<TextInput>::create(280, "Search Icons...")
                 .store(m_input)
                 .id("search-input")
-                .with([this](auto inp) {
-                    inp->setCommonFilter(CommonFilter::Any);
-                    inp->setCallback([this](auto str) {
-                        m_search.query = std::move(str);
-                    });
+                .filter(CommonFilter::Any)
+                .callback([this](auto str) {
+                    m_search.query = std::move(str);
                 }),
-            Build(Button::createWithNode(Build<CCSprite>::createSpriteName("search.png"_spr)
-                .setAnchorOpts(Anchor::Center)
-                .intoNewParent(Build<CCSprite>::create("GE_button_05.png"_gspr))
+            Make<Button>::createNode(Make<CCSprite>::createFrameName("search.png"_spr)
+                .intoParentAtPos(CCSprite::create("GE_button_05.png"_gspr), Anchor::Center)
                 .layout(AnchorLayout::create())
                 .scale(.75f),
                 [this](auto) {
                     updateNodes();
-                }))
+                })
                 .id("search-btn")
         )
-        .layout(RowLayout::create()
-            ->setAutoScale(false)
-            ->setAxisAlignment(AxisAlignment::Between))
+        .layout(Make<RowLayout>::create()
+            .autoScale(false)
+            .align(AxisAlignment::Between))
         .parentAtPos(m_mainLayer, Anchor::Top, {0, -30});
 
     // yeah this ones still a menu cause rob relies on a certain CCMISE m_iconType member
-    m_menu = Build<CCMenu>::create()
+    m_menu = Make<CCMenu>::create()
         .id("search-menu")
-        .contentSize({355, 205})
-        .anchorPoint(.5, .5)
-        .layout(RowLayout::create()
-            ->setGrowCrossAxis(true)
-            ->setCrossAxisAlignment(AxisAlignment::End)
-            ->setCrossAxisOverflow(false)
-            ->setGap(2))
+        .size({355, 205})
+        .anchor(.5, .5)
+        .layout(Make<RowLayout>::create()
+            .growCross(true)
+            .crossAlign(AxisAlignment::End)
+            .crossOverflow(false)
+            .gap(2))
         .parentAtPos(m_mainLayer, Anchor::Center, {0, -20});
 
-    Build<NineSlice>::create("square02_001.png")
+    Make<NineSlice>::create("square02_001.png")
         .id("search-bg")
         .zOrder(-1)
         .opacity(72)
-        .contentSize(m_menu->getContentSize() + CCSize{5, 5})
-    .parentAtPos(m_mainLayer, Anchor::Center, CCPoint{0, -20});
+        .size(m_menu->getContentSize() + CCSize{5, 5})
+        .parentAtPos(m_mainLayer, Anchor::Center, CCPoint{0, -20});
 
-    Build(Button::createWithSpriteFrameName("GJ_arrow_02_001.png", [this](auto) {
+    Make<Button>::createFrameName("GJ_arrow_02_001.png", [this](auto) {
         m_search.page--;
         updateNodes();
-    }))
+    })
         .store(m_prev)
         .id("prev-btn")
         .visible(false)
-    .parentAtPos(m_buttonMenu, Anchor::Left, {-20, -15});
+        .parentAtPos(m_buttonMenu, Anchor::Left, {-20, -15});
 
-    Build(Button::createWithSpriteFrameName("GJ_arrow_02_001.png", [this](auto) {
+    Make<Button>::createFrameName("GJ_arrow_02_001.png", [this](auto) {
         m_search.page++;
         updateNodes();
-    }))
+    })
         .store(m_next)
         .id("next-btn")
         .visible(false)
-        .with([](auto btn) {
-            typeinfo_cast<CCSprite*>(btn->getDisplayNode())->setFlipX(true);
+        .withDisplayNode([](auto node) {
+            typeinfo_cast<CCSprite*>(*node)->setFlipX(true);
         })
         .parentAtPos(m_buttonMenu, Anchor::Right, {20, -15});
 
-    m_countLab = Build<Label>::create("Showing 69 of 420 results", "bigFont.fnt")
+    m_countLab = Make<Label>::create("Showing 69 of 420 results", "bigFont.fnt")
         .id("count-label")
         .opacity(127)
         .scale(.3f)
-        .anchorPoint(1, 0)
+        .anchor(1, 0)
         .parentAtPos(m_mainLayer, Anchor::BottomRight, {-3, 5});
 
     updateNodes();
@@ -320,7 +316,7 @@ void IconSearchPopup::updateNodes() {
             }
         }
         // this one actually has to be CCMISE because rob added a whole member just for icon type. What a genius.
-        auto btn = Build(CCMenuItemExt::createSpriteExtra(sprite, [this, c](auto btn) {
+        auto btn = Make<CCMenuItemSpriteExtra>::createCB(sprite, [this, c](auto btn) {
             // TODO
             // if (c.isMoreIcons) {
             //     if (more_icons::activeIcon(c.type) == more_icons::getIcon(c.name, c.type)) {
@@ -342,13 +338,6 @@ void IconSearchPopup::updateNodes() {
             //         // this is to sync up the vanilla cursor icon(s)
             //         auto type = m_garage->m_iconType;
             //         m_garage->selectTab(type);
-            //         // we love touch prio weirdness
-            //         queueInMainThread([this]{
-            //             if (auto handler = CCTouchDispatcher::get()->findHandler(m_garage->m_iconSelection->m_scrollLayer->m_extendedLayer->getChildByIndex(0)->getChildByType<cocos2d::CCMenu>(0))) {
-            //                 // TODO: Remove this when btp is merged into geode
-            //                 CCTouchDispatcher::get()->setPriority(-128, handler->getDelegate());
-            //             }
-            //         });
             //     }
             // } else {
                 auto gm = GameManager::get();
@@ -401,7 +390,7 @@ void IconSearchPopup::updateNodes() {
                 }
                 if (!member) {
                     auto po = ItemInfoPopup::create(c.id, GameManager::get()->iconTypeToUnlockType(c.type));
-                    Build<Label>::create("Icon Search cannot handle selecting items, sorry!", "bigFont.fnt")
+                    Make<Label>::create("Icon Search cannot handle selecting items, sorry!", "bigFont.fnt")
                         .opacity(75)
                         .scale(.4f)
                         .id("item-select-warning"_spr)
@@ -413,7 +402,7 @@ void IconSearchPopup::updateNodes() {
                     spr->removeFromParentAndCleanup(false);
                     btn->addChildAtPosition(spr, Anchor::Center, {0, 0}, false);
                 } else {
-                    spr = Build<CCSprite>::createSpriteName("GJ_select_001.png")
+                    spr = Make<CCSprite>::createFrameName("GJ_select_001.png")
                         .id(iconTypeToString(c.type) + "-select-sprite")
                         .scale(.9f)
                         .parentAtPos(btn, Anchor::Center, {0, 0}, false);
@@ -450,23 +439,16 @@ void IconSearchPopup::updateNodes() {
                 // this is to sync up the vanilla cursor icon(s)
                 auto type = m_garage->m_iconType;
                 m_garage->selectTab(type);
-                // we love touch prio weirdness
-                queueInMainThread([this]{
-                    if (auto handler = CCTouchDispatcher::get()->findHandler(m_garage->m_iconSelection->m_scrollLayer->m_extendedLayer->getChildByIndex(0)->getChildByType<cocos2d::CCMenu>(0))) {
-                        // TODO: Remove this when btp is merged into geode
-                        CCTouchDispatcher::get()->setPriority(-128, handler->getDelegate());
-                    }
-                });
             // }
-        }))
+        })
             .tag(c.id)
-            .contentSize(30, 30)
+            .size(30, 30)
             .id(fmt::format("{}-{}", iconTypeToString(c.type), c.id))
             .parent(m_menu);
         btn->m_iconType = c.type;
         sprite->setPosition({15, 15});
         if (!c.isUnlocked() && !getSettingFast<"icon-hack", bool>())
-            Build<CCSprite>::createSpriteName("GJ_lockGray_001.png")
+            Make<CCSprite>::createFrameName("GJ_lockGray_001.png")
                 .scale(.8f)
                 .opacity(200)
                 .id("lock-sprite")
@@ -478,7 +460,7 @@ void IconSearchPopup::updateNodes() {
         // TODO
         if (/* (c.isMoreIcons && p.second == more_icons::getIcon(c.name, c.type)) || */ (!c.isMoreIcons && c.id == p.first)) {
             m_selectIcons.insert({c.type,
-                Build<CCSprite>::createSpriteName("GJ_select_001.png")
+                Make<CCSprite>::createFrameName("GJ_select_001.png")
                     .id(iconTypeToString(c.type) + "-select-sprite")
                     .scale(.9f)
                     .parentAtPos(btn, Anchor::Center, {0, 0}, false)
@@ -723,8 +705,8 @@ bool IconSearchFilterPopup::init(IconSearchPopup* parent) {
     if (!Popup::init(250, 110, "GE_square02.png"_gspr)) return false;
     setID("IconSearchPopup");
     setCloseButtonSpr(CircleButtonSprite::createWithSpriteFrameName("close.png"_gspr, .85f, CircleBaseColor::DarkPurple, CircleBaseSize::Medium), .8f);
-    auto typeMenu = Build<CCMenu>::create()
-        .contentSize({200, 30})
+    auto typeMenu = Make<CCMenu>::create()
+        .size({200, 30})
         .layout(RowLayout::create()
             ->setGrowCrossAxis(true)
             ->setCrossAxisAlignment(AxisAlignment::End)
@@ -780,12 +762,12 @@ bool IconSearchFilterPopup::init(IconSearchPopup* parent) {
     }
     typeMenu->updateLayout();
 
-    auto drop = Build<cue::DropdownNode>::create(ccColor4B{0, 0, 0, 60}, 120, 20, 40)
-        .anchorPoint(.5f, 1.f)
+    auto drop = Make<cue::DropdownNode>::create(ccColor4B{0, 0, 0, 60}, 120, 20, 40)
+        .anchor(.5f, 1.f)
         .parentAtPos(m_mainLayer, Anchor::Center);
-    auto all = Build<Label>::create("All", "bigFont.fnt").scale(.6f).collect();
-    auto yes = Build<Label>::create("Unlocked", "bigFont.fnt").scale(.6f).collect();
-    auto no = Build<Label>::create("Locked", "bigFont.fnt").scale(.6f).collect();
+    auto all = *Make<Label>::create("All", "bigFont.fnt").scale(.6f);
+    auto yes = *Make<Label>::create("Unlocked", "bigFont.fnt").scale(.6f);
+    auto no = *Make<Label>::create("Locked", "bigFont.fnt").scale(.6f);
     if (parent->m_search.unlocked == std::nullopt) {
         drop->addCell(all);
         drop->addCell(yes);
