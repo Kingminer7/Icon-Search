@@ -6,12 +6,13 @@
 #include <cue/PlayerIcon.hpp>
 #include <cue/DropdownNode.hpp>
 
+#include <emerald/Prelude.hpp>
 #include <emerald/utils/Settings.hpp>
 #include <emerald/utils/IDs.hpp>
 #include <emerald/make/Make.hpp>
 
 using namespace geode::prelude;
-using namespace emerald;
+using namespace emerald::prelude;
 
 bool SearchResult::isUnlocked() const {
     const auto gsm = GameStatsManager::get();
@@ -22,10 +23,10 @@ bool SearchResult::isUnlocked() const {
 }
 
 bool IconSearchPopup::init(GJGarageLayer* garage) {
-    if (!Popup::init(400, 280, "GE_square02.png"_gspr)) return false;
+    if (!Popup::init(400, 280, "GE_square02.png"_gode)) return false;
     setID("IconSearchPopup"_spr);
     m_bgSprite->setZOrder(-2);
-    setCloseButtonSpr(CircleButtonSprite::createWithSpriteFrameName("close.png"_gspr, .85f, CircleBaseColor::DarkPurple, CircleBaseSize::Medium), .8f);
+    setCloseButtonSpr(CircleButtonSprite::createWithSpriteFrameName("close.png"_gode, .85f, CircleBaseColor::DarkPurple, CircleBaseSize::Medium), .8f);
 
     m_garage = garage;
     getCandidates();
@@ -36,7 +37,7 @@ bool IconSearchPopup::init(GJGarageLayer* garage) {
         .anchor(.5, .5)
         .children(
             Make<Button>::createNode(Make<CCSprite>::createFrameName("GJ_filterIcon_001.png")
-                .intoParentAtPos(CCSprite::create("GE_button_05.png"_gspr), Anchor::Center)
+                .intoParentAtPos(CCSprite::create("GE_button_05.png"_gode), Anchor::Center)
                 .layout(AnchorLayout::create())
                 .scale(.75f),
                 [this](auto) {
@@ -47,11 +48,11 @@ bool IconSearchPopup::init(GJGarageLayer* garage) {
                 .store(m_input)
                 .id("search-input")
                 .filter(CommonFilter::Any)
-                .callback([this](auto str) {
+                .setOnInput([this](auto str) {
                     m_search.query = std::move(str);
                 }),
             Make<Button>::createNode(Make<CCSprite>::createFrameName("search.png"_spr)
-                .intoParentAtPos(CCSprite::create("GE_button_05.png"_gspr), Anchor::Center)
+                .intoParentAtPos(CCSprite::create("GE_button_05.png"_gode), Anchor::Center)
                 .layout(AnchorLayout::create())
                 .scale(.75f),
                 [this](auto) {
@@ -114,8 +115,8 @@ bool IconSearchPopup::init(GJGarageLayer* garage) {
     updateNodes();
 
     addEventListener(KeyboardInputEvent(KEY_Escape), [this](auto& data) {
-        if (m_input->getInputNode()->m_selected) {
-            m_input->defocus();
+        if (m_input->isFocused()) {
+            m_input->unfocus();
             return ListenerResult::Stop;
         }
         return ListenerResult::Propagate;
@@ -127,7 +128,7 @@ bool IconSearchPopup::init(GJGarageLayer* garage) {
 void IconSearchPopup::keyDown(enumKeyCodes key, double ts) {
     if (key == KEY_Enter) {
         updateNodes();
-        m_input->getInputNode()->onClickTrackNode(false);
+        m_input->unfocus();
         return;
     }
     Popup::keyDown(key, ts);
@@ -702,16 +703,16 @@ IconSearchPopup* IconSearchPopup::create(GJGarageLayer* garage) {
 }
 
 bool IconSearchFilterPopup::init(IconSearchPopup* parent) {
-    if (!Popup::init(250, 110, "GE_square02.png"_gspr)) return false;
+    if (!Popup::init(250, 110, "GE_square02.png"_gode)) return false;
     setID("IconSearchPopup");
-    setCloseButtonSpr(CircleButtonSprite::createWithSpriteFrameName("close.png"_gspr, .85f, CircleBaseColor::DarkPurple, CircleBaseSize::Medium), .8f);
+    setCloseButtonSpr(CircleButtonSprite::createWithSpriteFrameName("close.png"_gode, .85f, CircleBaseColor::DarkPurple, CircleBaseSize::Medium), .8f);
     auto typeMenu = Make<CCMenu>::create()
         .size({200, 30})
-        .layout(RowLayout::create()
-            ->setGrowCrossAxis(true)
-            ->setCrossAxisAlignment(AxisAlignment::End)
-            ->setCrossAxisOverflow(true)
-            ->setGap(2))
+        .layout(Make<RowLayout>::create()
+            .growCross(true)
+            .crossAlign(AxisAlignment::End)
+            .crossOverflow(true)
+            .gap(2))
         .parentAtPos(m_mainLayer, Anchor::Center, {0, 15});
     for (auto [type, hasToggleSprite, name, inSpriteSheet] : std::initializer_list<std::tuple<IconType, bool, std::string, bool>>{
              {IconType::Cube, true, "icon", true},
