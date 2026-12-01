@@ -8,9 +8,8 @@
 #include <vector>
 #include <utility>
 
-// TODO
-// #define MORE_ICONS_EVENTS
-// #include <hiimjustin000.more_icons/include/MoreIcons.hpp>
+#define MORE_ICONS_EVENTS
+#include <hiimjustin000.more_icons/MoreIcons.hpp>
 
 struct Search {
     std::string query;
@@ -49,9 +48,9 @@ public:
     void updateNodes();
     void updateResults();
     void getCandidates();
-    // void loadMoreIconsCandidates(); TODO
+    void loadMoreIconsCandidates();
     void addCandidate(IconType type, int id);
-    // void addMICandidate(IconType type, IconInfo* info); TODO
+    void addMICandidate(IconType type, IconInfo* info);
 
     static IconSearchPopup* create(GJGarageLayer* garage);
 

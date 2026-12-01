@@ -66,7 +66,7 @@ class $modify(IconHackGSM, GameStatsManager) {
     }
 
     bool isItemUnlocked(UnlockType type, int key) {
-        return true;
+        return type == UnlockType::GJItem && key >= 18 && key <= 20;
     }
 };
 

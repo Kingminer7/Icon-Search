@@ -1,5 +1,5 @@
 {
-    "geode": "6.0.0-alpha.2",
+    "geode": "6.1.0",
     "gd": {
         "win": "2.2091",
         "android": "2.2091",
@@ -8,14 +8,14 @@
     },
     "id": "km7dev.icon_search",
     "name": "Icon Search",
-    "version": "v1.0.0-beta.1",
+    "version": "v1.0.0-beta.2",
     "developer": "km7dev",
     "description": "Search for icons",
     "dependencies": {
-        "geode.node-ids": ">=v1.22.0",
+        "geode.node-ids": ">=v1.24.0-beta.1",
         "hiimjustin000.more_icons": {
             "required": false,
-            "version": ">=2.1.1"
+            "version": ">=3.0.0"
         }
     },
     "resources": {
@@ -34,7 +34,7 @@
         }
     },
     "links": {
-        "source": "https://github.com/kingminer7/icon-search"
+        "source": "https://codeberg.org/km7dev/icon-search"
     },
     "tags": ["utility"]
 }

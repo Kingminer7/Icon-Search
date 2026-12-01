@@ -166,84 +166,81 @@ std::string iconTypeToString(const IconType type) {
     return "Unknown";
 }
 
-struct IconInfo;
-
-// TODO
 inline std::map<IconType, std::pair<int, IconInfo*>> selectedIcons() {
     std::map<IconType, std::pair<int, IconInfo*>> res = {};
     auto gm = GameManager::get();
 
-    // if (auto miSel = more_icons::activeIcon(IconType::Cube)) {
-        // res.insert({IconType::Cube, {-1, miSel}});
-    // } else {
+    if (auto miSel = more_icons::activeIcon(IconType::Cube)) {
+        res.insert({IconType::Cube, {-1, miSel}});
+    } else {
         res.insert({IconType::Cube, {gm->m_playerFrame, nullptr}});
-    // }
+    }
 
-    //if (auto miSel = more_icons::activeIcon(IconType::Ship)) {
-    //    res.insert({IconType::Ship, {-1, miSel}});
-    //} else {
+    if (auto miSel = more_icons::activeIcon(IconType::Ship)) {
+        res.insert({IconType::Ship, {-1, miSel}});
+    } else {
         res.insert({IconType::Ship, {gm->m_playerShip, nullptr}});
-    //}
+    }
 
-    //if (auto miSel = more_icons::activeIcon(IconType::Ball)) {
-    //    res.insert({IconType::Ball, {-1, miSel}});
-    //} else {
+    if (auto miSel = more_icons::activeIcon(IconType::Ball)) {
+        res.insert({IconType::Ball, {-1, miSel}});
+    } else {
         res.insert({IconType::Ball, {gm->m_playerBall, nullptr}});
-    //}
+    }
 
-    //if (auto miSel = more_icons::activeIcon(IconType::Ufo)) {
-    //    res.insert({IconType::Ufo, {-1, miSel}});
-    //} else {
+    if (auto miSel = more_icons::activeIcon(IconType::Ufo)) {
+        res.insert({IconType::Ufo, {-1, miSel}});
+    } else {
         res.insert({IconType::Ufo, {gm->m_playerBird, nullptr}});
-    //}
+    }
 
-    //if (auto miSel = more_icons::activeIcon(IconType::Wave)) {
-    //    res.insert({IconType::Wave, {-1, miSel}});
-    //} else {
+    if (auto miSel = more_icons::activeIcon(IconType::Wave)) {
+        res.insert({IconType::Wave, {-1, miSel}});
+    } else {
         res.insert({IconType::Wave, {gm->m_playerDart, nullptr}});
-    //}
+    }
 
-    //if (auto miSel = more_icons::activeIcon(IconType::Robot)) {
-    //    res.insert({IconType::Robot, {-1, miSel}});
-    //} else {
+    if (auto miSel = more_icons::activeIcon(IconType::Robot)) {
+        res.insert({IconType::Robot, {-1, miSel}});
+    } else {
         res.insert({IconType::Robot, {gm->m_playerRobot, nullptr}});
-    //}
+    }
 
-    //if (auto miSel = more_icons::activeIcon(IconType::Spider)) {
-    //    res.insert({IconType::Spider, {-1, miSel}});
-    //} else {
+    if (auto miSel = more_icons::activeIcon(IconType::Spider)) {
+        res.insert({IconType::Spider, {-1, miSel}});
+    } else {
         res.insert({IconType::Spider, {gm->m_playerSpider, nullptr}});
-    //}
+    }
 
-    //if (auto miSel = more_icons::activeIcon(IconType::Swing)) {
-    //    res.insert({IconType::Swing, {-1, miSel}});
-    //} else {
+    if (auto miSel = more_icons::activeIcon(IconType::Swing)) {
+        res.insert({IconType::Swing, {-1, miSel}});
+    } else {
         res.insert({IconType::Swing, {gm->m_playerSwing, nullptr}});
-    //}
+    }
 
-    //if (auto miSel = more_icons::activeIcon(IconType::Special)) {
-    //    res.insert({IconType::Special, {-1, miSel}});
-    //} else {
+    if (auto miSel = more_icons::activeIcon(IconType::Special)) {
+        res.insert({IconType::Special, {-1, miSel}});
+    } else {
         res.insert({IconType::Special, {gm->m_playerStreak, nullptr}});
-    //}
+    }
 
-    //if (auto miSel = more_icons::activeIcon(IconType::DeathEffect)) {
-    //    res.insert({IconType::DeathEffect, {-1, miSel}});
-    //} else {
+    if (auto miSel = more_icons::activeIcon(IconType::DeathEffect)) {
+        res.insert({IconType::DeathEffect, {-1, miSel}});
+    } else {
         res.insert({IconType::DeathEffect, {gm->m_playerDeathEffect, nullptr}});
-    //}
+    }
 
-    //if (auto miSel = more_icons::activeIcon(IconType::ShipFire)) {
-    //    res.insert({IconType::ShipFire, {-1, miSel}});
-    //} else {
+    if (auto miSel = more_icons::activeIcon(IconType::ShipFire)) {
+        res.insert({IconType::ShipFire, {-1, miSel}});
+    } else {
         res.insert({IconType::ShipFire, {gm->m_playerShipFire, nullptr}});
-    //}
+    }
 
-    //if (auto miSel = more_icons::activeIcon(IconType::Jetpack)) {
-    //    res.insert({IconType::Jetpack, {-1, miSel}});
-    //} else {
+    if (auto miSel = more_icons::activeIcon(IconType::Jetpack)) {
+        res.insert({IconType::Jetpack, {-1, miSel}});
+    } else {
         res.insert({IconType::Jetpack, {gm->m_playerJetpack, nullptr}});
-    //}
+    }
 
     return res;
 }
@@ -261,13 +258,11 @@ void IconSearchPopup::updateNodes() {
         CCSprite* sprite;
         switch (c.type) {
             case IconType::Special: {
-                // TODO
-                // if (!c.isMoreIcons) {
+                if (!c.isMoreIcons) {
                     sprite = CCSprite::createWithSpriteFrameName(fmt::format("player_special_{:02}_001.png", c.id).c_str());
-                // } else {
-                    // TODO
-                    // sprite = CCSprite::create(more_icons::getIcon(c.name, c.type)->getTextureString().c_str());
-                // }
+                } else {
+                    sprite = CCSprite::create(more_icons::getIcon(c.name, c.type)->getTexture().c_str());
+                }
                 sprite->setScale(.9f);
                 break;
             }
@@ -298,11 +293,10 @@ void IconSearchPopup::updateNodes() {
                     .color1 = 17,
                     .color2 = 12,
                 });
-                // TODO
-                // if (c.isMoreIcons) {
-                //     more_icons::updateSimplePlayer(is, more_icons::getIcon(c.name, c.type));
-                //     is->m_firstLayer->setPosition(is->getContentSize() / 2);
-                // }
+                if (c.isMoreIcons) {
+                    more_icons::updateSimplePlayer(is, more_icons::getIcon(c.name, c.type));
+                    is->m_firstLayer->setPosition(is->getContentSize() / 2);
+                }
                 if (c.type == IconType::Ship || c.type == IconType::Robot || c.type == IconType::Spider || c.type == IconType::Jetpack) {
                     is->setScale(.65f);
                 } else if (c.type == IconType::Ufo) {
@@ -318,36 +312,34 @@ void IconSearchPopup::updateNodes() {
         }
         // this one actually has to be CCMISE because rob added a whole member just for icon type. What a genius.
         auto btn = Make<CCMenuItemSpriteExtra>::createCB(sprite, [this, c](auto btn) {
-            // TODO
-            // if (c.isMoreIcons) {
-            //     if (more_icons::activeIcon(c.type) == more_icons::getIcon(c.name, c.type)) {
-            //         more_icons::createInfoPopup(more_icons::getIcon(c.name, c.type))->show();
-            //     }
-            //     else {
-            //         if (auto spr = Ref(m_selectIcons[c.type])) {
-            //             spr->removeFromParentAndCleanup(false);
-            //             btn->addChildAtPosition(spr, Anchor::Center, {0, 0}, false);
-            //         } else {
-            //             spr = Build<CCSprite>::createSpriteName("GJ_select_001.png")
-            //                 .id(iconTypeToString(c.type) + "-select-sprite")
-            //                 .scale(.9f)
-            //                 .parentAtPos(btn, Anchor::Center, {0, 0}, false);
-            //             m_selectIcons[c.type] = spr;
-            //         }
-            //         more_icons::setIcon(more_icons::getIcon(c.name, c.type), c.type);
-            //         more_icons::updateSimplePlayer(m_garage->m_playerObject, c.type);
-            //         // this is to sync up the vanilla cursor icon(s)
-            //         auto type = m_garage->m_iconType;
-            //         m_garage->selectTab(type);
-            //     }
-            // } else {
+            if (c.isMoreIcons) {
+                if (more_icons::activeIcon(c.type) == more_icons::getIcon(c.name, c.type)) {
+                    more_icons::createInfoPopup(more_icons::getIcon(c.name, c.type))->show();
+                }
+                else {
+                    if (auto spr = Ref(m_selectIcons[c.type])) {
+                        spr->removeFromParentAndCleanup(false);
+                        btn->addChildAtPosition(spr, Anchor::Center, {0, 0}, false);
+                    } else {
+                        spr = Make<CCSprite>::createFrameName("GJ_select_001.png")
+                            .id(iconTypeToString(c.type) + "-select-sprite")
+                            .scale(.9f)
+                            .parentAtPos(btn, Anchor::Center, {0, 0}, false);
+                        m_selectIcons[c.type] = spr;
+                    }
+                    more_icons::setIcon(more_icons::getIcon(c.name, c.type), c.type);
+                    more_icons::updateSimplePlayer(m_garage->m_playerObject, c.type);
+                    // this is to sync up the vanilla cursor icon(s)
+                    auto type = m_garage->m_iconType;
+                    m_garage->selectTab(type);
+                }
+            } else {
                 auto gm = GameManager::get();
                 if (!c.isUnlocked() && !getSettingFast<"icon-hack", bool>()) return ItemInfoPopup::create(c.id, GameManager::get()->iconTypeToUnlockType(c.type))->show();
-                // TODO
-                // bool wasMI = more_icons::activeIcon(c.type);
-                // if (wasMI) {
-                    // more_icons::setIcon(nullptr, c.type);
-                // }
+                bool wasMI = more_icons::activeIcon(c.type);
+                if (wasMI) {
+                    more_icons::setIcon(nullptr, c.type);
+                }
                 SeedValueRSV* member = nullptr;
                 switch (c.type) {
                     case IconType::Cube:
@@ -410,14 +402,13 @@ void IconSearchPopup::updateNodes() {
                     m_selectIcons[c.type] = spr;
                 }
                 if (*member == c.id) {
-                    // TODO
-                    // if (!wasMI) {
+                    if (!wasMI) {
                         ItemInfoPopup::create(c.id, GameManager::get()->iconTypeToUnlockType(c.type))->show();
-                    // } else {
-                    //     m_garage->m_playerObject->updatePlayerFrame(c.id, c.type);
-                    //     gm->m_playerIconType = c.type;
-                    //     m_garage->m_selectedIconType = c.type;
-                    // }
+                    } else {
+                        m_garage->m_playerObject->updatePlayerFrame(c.id, c.type);
+                        gm->m_playerIconType = c.type;
+                        m_garage->m_selectedIconType = c.type;
+                    }
                 } else {
                     *member = c.id;
                     switch (c.type) {
@@ -440,7 +431,7 @@ void IconSearchPopup::updateNodes() {
                 // this is to sync up the vanilla cursor icon(s)
                 auto type = m_garage->m_iconType;
                 m_garage->selectTab(type);
-            // }
+            }
         })
             .tag(c.id)
             .size(30, 30)
@@ -458,8 +449,7 @@ void IconSearchPopup::updateNodes() {
 
         if (c.type == IconType::Item) continue;
         auto p = sel.at(c.type);
-        // TODO
-        if (/* (c.isMoreIcons && p.second == more_icons::getIcon(c.name, c.type)) || */ (!c.isMoreIcons && c.id == p.first)) {
+        if ((c.isMoreIcons && p.second == more_icons::getIcon(c.name, c.type)) || (!c.isMoreIcons && c.id == p.first)) {
             m_selectIcons.insert({c.type,
                 Make<CCSprite>::createFrameName("GJ_select_001.png")
                     .id(iconTypeToString(c.type) + "-select-sprite")
@@ -569,55 +559,54 @@ void IconSearchPopup::getCandidates() {
         addCandidate(IconType::Item, i);
     }
     log::debug("Loaded {} vanilla search candidates.", m_candidates.size());
-    // loadMoreIconsCandidates(); TODO
+    loadMoreIconsCandidates();
 }
 
-// TODO
-// void IconSearchPopup::loadMoreIconsCandidates() {
-//     if (!Loader::get()->isModLoaded("hiimjustin000.more_icons")) return; // not loaded
-//     int added = 0;
-//     for (auto [type, iconList] : more_icons::getAllIcons()) {
-//         for (IconInfo& icon : iconList) {
-//             addMICandidate(type, &icon);
-//             added++;
-//         }
-//     }
-//     log::debug("Loaded {} more icons candidates", added);
-// }
+void IconSearchPopup::loadMoreIconsCandidates() {
+    if (!Loader::get()->isModLoaded("hiimjustin000.more_icons")) return;
+    int added = 0;
+    for (auto [type, iconList] : more_icons::getAllIcons()) {
+        for (IconInfo& icon : iconList) {
+            addMICandidate(type, &icon);
+            added++;
+        }
+    }
+    log::debug("Loaded {} more icons candidates", added);
+}
 
-// void IconSearchPopup::addMICandidate(IconType type, IconInfo* info) {
-//     auto res = SearchResult{
-//         .type = type,
-//         .id = -1,
-//         .desc = "added by the more icons mod",
-//         .game = "more icons",
-//         .achievement = info->getPackName(),
-//         .name = info->getName(),
-//         .isMoreIcons = true,
-//     };
-//
-//     /* unlock states
-//      * 0 = default OR 2.21
-//      * 1 = descriptionForUnlock
-//      * 2 = secret chest
-//      * 3 = special chest
-//      * 4 = shop
-//      * 5 = scratch
-//      * 6 = community shop
-//      * 7 = mechanic
-//      * 8 = diamond shop
-//      */
-//
-//     /* achievement limits? (AchievementManager::limitForAchievement)
-//          * 0 = generic?
-//          * 1 = full?
-//          * 2 = world
-//          * 3 = subzero
-//          * 4 = meltdown
-//          */
-//
-//     m_candidates.push_back(std::move(res));
-// }
+void IconSearchPopup::addMICandidate(IconType type, IconInfo* info) {
+    auto res = SearchResult{
+        .type = type,
+        .id = -1,
+        .desc = "added by the more icons mod",
+        .game = "more icons",
+        .achievement = info->getPackName(),
+        .name = info->getName(),
+        .isMoreIcons = true,
+    };
+
+    /* unlock states
+     * 0 = default OR 2.21
+     * 1 = descriptionForUnlock
+     * 2 = secret chest
+     * 3 = special chest
+     * 4 = shop
+     * 5 = scratch
+     * 6 = community shop
+     * 7 = mechanic
+     * 8 = diamond shop
+     */
+
+    /* achievement limits? (AchievementManager::limitForAchievement)
+     * 0 = generic?
+     * 1 = full?
+     * 2 = world
+     * 3 = subzero
+     * 4 = meltdown
+     */
+
+    m_candidates.push_back(std::move(res));
+}
 
 void IconSearchPopup::addCandidate(IconType type, int id) {
     auto gm = GameManager::sharedState();
@@ -675,12 +664,12 @@ void IconSearchPopup::addCandidate(IconType type, int id) {
             break;
     }
     /* achievement limits? (AchievementManager::limitForAchievement)
-         * 0 = generic?
-         * 1 = full?
-         * 2 = world
-         * 3 = subzero
-         * 4 = meltdown
-         */
+     * 0 = generic?
+     * 1 = full?
+     * 2 = world
+     * 3 = subzero
+     * 4 = meltdown
+     */
 
     auto achieve = am->achievementForUnlock(id, ut);
     if (!achieve.empty()) {
