@@ -36,6 +36,7 @@ jobs:
 
     name: ${{ matrix.config.name }}
     runs-on: codeberg-medium
+    container: ghcr.io/catthehacker/ubuntu:act-latest
 
     steps:
       - name: Checkout repository
