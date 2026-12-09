@@ -34,7 +34,8 @@
         }
     },
     "links": {
-        "source": "https://codeberg.org/km7dev/icon-search"
+        "source": "https://codeberg.org/km7dev/icon-search",
+        "community": "https://discord.gg/UJrGkkSzXc"
     },
     "tags": ["utility"]
 }

@@ -13,7 +13,7 @@
 
 struct Search {
     std::string query;
-    std::vector<IconType> types;
+    std::vector<IconType> types{};
     std::optional<bool> unlocked = std::nullopt;
     int page = 0;
     int pageSize = 84;

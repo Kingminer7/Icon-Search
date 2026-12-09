@@ -14,12 +14,39 @@
 using namespace geode::prelude;
 using namespace emerald::prelude;
 
+bool isItemUnlocked(UnlockType type, int id) {
+    auto gsm = GameStatsManager::sharedState();
+    auto item = gsm->getStoreItem(id, static_cast<int>(type));
+    auto chest = gsm->getSecretChestForItem(id, type);
+    if ((item && gsm->isStoreItemUnlocked(item->m_index)) || (chest > 0 && gsm->isSecretChestUnlocked(chest))) {
+        return true;
+    }
+    auto chestKey = gsm->getSpecialChestKeyForItem(id, type);
+    if (chestKey) {
+        return gsm->isSpecialChestUnlocked(std::string(chestKey->getCString()));
+    }
+    return false;
+}
+
+bool isIconUnlocked(int id, IconType type) {
+    if (type == IconType::Cube && id < 5)return true;
+    if (id < 2) return true;
+
+    auto gm = GameManager::get();
+
+    auto key = gm->iconKey(id, type);
+    auto val = typeinfo_cast<CCString*>(gm->m_valueKeeper->valueForKey(key))->boolValue();
+    if (val) return true;
+    auto utype = gm->iconTypeToUnlockType(type);
+    return isItemUnlocked(utype, id);
+}
+
 bool SearchResult::isUnlocked() const {
     const auto gsm = GameStatsManager::get();
     const auto gm = GameManager::get();
     if (isMoreIcons) return true;
     if (type == IconType::Item) return gsm->isItemUnlocked(gm->iconTypeToUnlockType(type), id);
-    return gm->isIconUnlocked(id, type);
+    return isIconUnlocked(id, type);
 }
 
 bool IconSearchPopup::init(GJGarageLayer* garage) {
@@ -695,66 +722,10 @@ bool IconSearchFilterPopup::init(IconSearchPopup* parent) {
     if (!Popup::init(250, 110, "GE_square02.png"_gode)) return false;
     setID("IconSearchPopup");
     setCloseButtonSpr(CircleButtonSprite::createWithSpriteFrameName("close.png"_gode, .85f, CircleBaseColor::DarkPurple, CircleBaseSize::Medium), .8f);
-    auto typeMenu = Make<CCMenu>::create()
-        .size({200, 30})
-        .layout(Make<RowLayout>::create()
-            .growCross(true)
-            .crossAlign(AxisAlignment::End)
-            .crossOverflow(true)
-            .gap(2))
-        .parentAtPos(m_mainLayer, Anchor::Center, {0, 15});
-    for (auto [type, hasToggleSprite, name, inSpriteSheet] : std::initializer_list<std::tuple<IconType, bool, std::string, bool>>{
-             {IconType::Cube, true, "icon", true},
-             {IconType::Ship, true, "ship", true},
-             {IconType::Ball, true, "ball", true},
-             {IconType::Ufo, true, "bird", true},
-             {IconType::Wave, true, "dart", true},
-             {IconType::Robot, true, "robot", true},
-             {IconType::Spider, true, "spider", true},
-             {IconType::Swing, true, "swing", true},
-             {IconType::Jetpack, true, "jetpack", true},
-             {IconType::DeathEffect, true, "explosion", true},
-             {IconType::Special, true, "streak", true},
-             {IconType::ShipFire, false, "shipfire03_002.png", false},
-             {IconType::Item, false, "gjItem_04_001.png", true},
-         }) {
-        CCMenuItemToggler* btn;
-        Function<void (CCMenuItemToggler*)> cb = [parent, type](CCMenuItemToggler* btn) {
-            if (!btn->isOn()) parent->m_search.types.push_back(type);
-            else std::erase(parent->m_search.types, type);
-        };
-        if (hasToggleSprite) {
-            btn = CCMenuItemExt::createTogglerWithFrameName(
-                fmt::format("gj_{}Btn_on_001.png", name),
-                fmt::format("gj_{}Btn_off_001.png", name),
-                .8f, std::move(cb));
-        } else {
-            CCSprite* gs1;
-            CCSprite* gs2;
-            if (inSpriteSheet) {
-                gs1 = CCSpriteGrayscale::createWithSpriteFrameName(name);
-                gs2 = CCSpriteGrayscale::createWithSpriteFrameName(name);
-            }
-            else {
-                gs1 = CCSpriteGrayscale::create(name);
-                gs2 = CCSpriteGrayscale::create(name);
-            }
-            auto s1 = IconSelectButtonSprite::create(gs1, IconSelectBaseColor::Selected);
-            auto s2 = IconSelectButtonSprite::create(gs2, IconSelectBaseColor::Unselected);
-            gs1->setScale(gs1->getScale() * 1.25);
-            gs2->setScale(gs2->getScale() * 1.25);
-            s1->setScale(.8);
-            s2->setScale(.8);
-            btn = CCMenuItemExt::createToggler(s1, s2, std::move(cb));
-        }
-        if (std::ranges::contains(parent->m_search.types, type)) btn->toggle(true);
-        typeMenu->addChild(btn);
-    }
-    typeMenu->updateLayout();
 
-    auto drop = Make<cue::DropdownNode>::create(ccColor4B{0, 0, 0, 60}, 120, 20, 40)
+    auto drop = Make<cue::DropdownNode>::create(ccColor4B{150, 150, 150, 255}, 120, 20, 40)
         .anchor(.5f, 1.f)
-        .parentAtPos(m_mainLayer, Anchor::Center);
+        .parentAtPos(m_mainLayer, Anchor::Center, {0.f, -20.f});
     auto all = *Make<Label>::create("All", "bigFont.fnt").scale(.6f);
     auto yes = *Make<Label>::create("Unlocked", "bigFont.fnt").scale(.6f);
     auto no = *Make<Label>::create("Locked", "bigFont.fnt").scale(.6f);
@@ -776,6 +747,65 @@ bool IconSearchFilterPopup::init(IconSearchPopup* parent) {
         if (node == all) parent->m_search.unlocked = std::nullopt;
         else parent->m_search.unlocked = node == yes;
     });
+
+    auto typeMenu = Make<CCNode>::create()
+        .size({200, 30})
+        .anchor(.5f, .5f)
+        .ignoreAnchor(false)
+        .layout(Make<RowLayout>::create()
+            .growCross(true)
+            .crossAlign(AxisAlignment::End)
+            .crossOverflow(true)
+            .gap(2))
+        .parentAtPos(m_mainLayer, Anchor::Center, {0, 15});
+    for (auto [type, hasToggleSprite, name, inSpriteSheet] : std::initializer_list<std::tuple<IconType, bool, std::string, bool>>{
+             {IconType::Cube, true, "icon", true},
+             {IconType::Ship, true, "ship", true},
+             {IconType::Ball, true, "ball", true},
+             {IconType::Ufo, true, "bird", true},
+             {IconType::Wave, true, "dart", true},
+             {IconType::Robot, true, "robot", true},
+             {IconType::Spider, true, "spider", true},
+             {IconType::Swing, true, "swing", true},
+             {IconType::Jetpack, true, "jetpack", true},
+             {IconType::DeathEffect, true, "explosion", true},
+             {IconType::Special, true, "streak", true},
+             {IconType::ShipFire, false, "shipfire03_002.png", false},
+             {IconType::Item, false, "gjItem_04_001.png", true},
+         }) {
+        Toggler* btn;
+        Toggler::ToggleCallback cb = [parent, type](auto, bool val) {
+            if (val) parent->m_search.types.push_back(type);
+            else std::erase(parent->m_search.types, type);
+        };
+        if (hasToggleSprite) {
+            auto s1 = Make<CCSprite>::createFrameName(fmt::format("gj_{}Btn_off_001.png", name).c_str())
+                .scale(.8f);
+            auto s2 = Make<CCSprite>::createFrameName(fmt::format("gj_{}Btn_on_001.png", name).c_str())
+                .scale(.8f);
+            btn = Toggler::create(s1, s2, std::move(cb));
+        } else {
+            CCSprite* gs1;
+            CCSprite* gs2;
+            if (inSpriteSheet) {
+                gs1 = CCSpriteGrayscale::createWithSpriteFrameName(name);
+                gs2 = CCSpriteGrayscale::createWithSpriteFrameName(name);
+            } else {
+                gs1 = CCSpriteGrayscale::create(name);
+                gs2 = CCSpriteGrayscale::create(name);
+            }
+            auto s1 = IconSelectButtonSprite::create(gs1, IconSelectBaseColor::Unselected);
+            auto s2 = IconSelectButtonSprite::create(gs2, IconSelectBaseColor::Selected);
+            gs1->setScale(gs1->getScale() * 1.25);
+            gs2->setScale(gs2->getScale() * 1.25);
+            s1->setScale(.8);
+            s2->setScale(.8);
+            btn = Toggler::create(s1, s2, std::move(cb));
+        }
+        btn->setToggled(std::ranges::contains(parent->m_search.types, type));
+        typeMenu->addChild(btn);
+    }
+    typeMenu->updateLayout();
 
     m_parent = parent;
     return true;
