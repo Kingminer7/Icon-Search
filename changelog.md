@@ -1,3 +1,7 @@
+# 1.0.0-beta.3
+
+bro broke paths with icon hack :skull:
+
 # 1.0.0-beta.2
 
 - <cy>A few minor UI tweaks</c>
